@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning Application Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background: #f9fafb;
+            color: #1f2937;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: #e0f2fe;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .filter-bar {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-bar h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-right: auto;
+        }
+
+        .filter-btn {
+            padding: 0.6rem 1.2rem;
+            border: 2px solid #e5e7eb;
+            background: #f9fafb;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background: #e5e7eb;
+        }
+
+        .filter-btn.active {
+            background: #0284c7;
+            color: white;
+            border-color: #0284c7;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .app-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: calc(100vh - 300px);
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .app-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .app-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        }
+
+        .app-card.selected {
+            border-color: #0284c7;
+            box-shadow: 0 4px 16px rgba(2, 132, 199, 0.2);
+        }
+
+        .app-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+
+        .status-badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-under_review { background: #dbeafe; color: #1e40af; }
+        .status-approved { background: #d1fae5; color: #065f46; }
+        .status-rejected { background: #fee2e2; color: #991b1b; }
+
+        .app-card h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #111827;
+        }
+
+        .app-card p {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 1rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .app-card-info {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-bottom: 0.5rem;
+        }
+
+        .sentiment-bar {
+            background: #e5e7eb;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .sentiment-bar-fill {
+            background: #10b981;
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .details-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .details-header {
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .details-header h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .details-section {
+            margin-bottom: 2rem;
+        }
+
+        .details-section h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #111827;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .detail-item {
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .detail-value {
+            font-size: 1rem;
+            color: #111827;
+        }
+
+        .chart-container {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: #f9fafb;
+            border-radius: 12px;
+        }
+
+        .chart-wrapper {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .sentiment-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card.support { background: #d1fae5; border: 2px solid #10b981; }
+        .stat-card.oppose { background: #fee2e2; border: 2px solid #ef4444; }
+        .stat-card.neutral { background: #f3f4f6; border: 2px solid #6b7280; }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card.support .stat-number { color: #065f46; }
+        .stat-card.oppose .stat-number { color: #991b1b; }
+        .stat-card.neutral .stat-number { color: #374151; }
+
+        .stat-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .feedback-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .feedback-item {
+            padding: 1.2rem;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .feedback-item.support {
+            background: #ecfdf5;
+            border-color: #10b981;
+        }
+
+        .feedback-item.oppose {
+            background: #fef2f2;
+            border-color: #ef4444;
+        }
+
+        .feedback-item.neutral {
+            background: #f9fafb;
+            border-color: #6b7280;
+        }
+
+        .feedback-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .feedback-author {
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .feedback-sentiment {
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .feedback-sentiment.support { background: #10b981; color: white; }
+        .feedback-sentiment.oppose { background: #ef4444; color: white; }
+        .feedback-sentiment.neutral { background: #6b7280; color: white; }
+
+        .feedback-date {
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+
+        .feedback-comment {
+            color: #374151;
+            line-height: 1.6;
+        }
+
+        .map-view {
+            background: #f0f9ff;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 2px solid #bae6fd;
+        }
+
+        .map-placeholder {
+            background: linear-gradient(135deg, #bae6fd 0%, #7dd3fc 100%);
+            height: 300px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0c4a6e;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        footer {
+            background: #1f2937;
+            color: #9ca3af;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Planning Application Dashboard</h1>
+        <p>Public feedback and sentiment analysis</p>
+    </header>
+
+    <div class="container">
+        <div class="filter-bar">
+            <h2>Filter Applications</h2>
+            <button class="filter-btn active" data-filter="all">All (5)</button>
+            <button class="filter-btn" data-filter="pending">Pending</button>
+            <button class="filter-btn" data-filter="under_review">Under Review</button>
+            <button class="filter-btn" data-filter="approved">Approved</button>
+        </div>
+
+        <div class="dashboard-grid">
+            <div>
+                <div class="app-list" id="appList"></div>
+            </div>
+            <div>
+                <div class="details-panel" id="detailsPanel"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Planning Application Feedback Dashboard - 2024</p>
+    </footer>
+
+    <script>
+        const mockData = {
+            applications: [
+                {
+                    id: 'APP-2024-001',
+                    reference: 'P/2024/0156',
+                    title: 'Mixed-Use Development - Residential and Commercial',
+                    description: 'Proposed development comprising 45 residential units (mix of 1, 2, and 3-bedroom apartments) with ground floor commercial space (approximately 2,500 sq ft). The development includes underground parking, communal gardens, and bicycle storage facilities.',
+                    applicant: 'Greenfield Developments Ltd',
+                    status: 'under_review',
+                    submittedDate: '2024-01-10',
+                    type: 'Mixed Use',
+                    location: { address: '123 High Street', postcode: 'SW1A 1AA' },
+                    feedback: [
+                        { author: 'Sarah Mitchell', date: '2024-01-15', sentiment: 'support', comment: 'This development will bring much-needed housing to the area. I fully support this application.' },
+                        { author: 'John Peterson', date: '2024-01-16', sentiment: 'oppose', comment: 'The proposed building is too tall and will overshadow our properties. This is not in keeping with the local character.' },
+                        { author: 'Emily Chen', date: '2024-01-17', sentiment: 'support', comment: 'Excellent design that respects the heritage of the area while providing modern amenities.' },
+                        { author: 'David Brown', date: '2024-01-18', sentiment: 'oppose', comment: 'Parking provision is inadequate. This will cause significant traffic congestion in the neighborhood.' },
+                        { author: 'Lisa Anderson', date: '2024-01-19', sentiment: 'neutral', comment: 'I have concerns about the impact on local schools but appreciate the affordable housing component.' },
+                        { author: 'Michael O\'Brien', date: '2024-01-20', sentiment: 'support', comment: 'Great to see sustainable building practices and green spaces included in the design.' },
+                        { author: 'Rachel Green', date: '2024-01-21', sentiment: 'oppose', comment: 'The density is too high for this location. We need to preserve the character of our community.' },
+                        { author: 'Thomas White', date: '2024-01-22', sentiment: 'support', comment: 'This development includes much-needed community facilities and will benefit everyone.' },
+                        { author: 'Jennifer Taylor', date: '2024-01-23', sentiment: 'neutral', comment: 'While I support development, I would like to see more details about environmental impact mitigation.' },
+                        { author: 'Robert Harris', date: '2024-01-24', sentiment: 'oppose', comment: 'Construction noise and disruption will be intolerable for residents. Timeline is too aggressive.' },
+                        { author: 'Anna Martinez', date: '2024-01-25', sentiment: 'support', comment: 'The mixed-use design will create a vibrant community hub. Looking forward to this!' },
+                        { author: 'James Wilson', date: '2024-01-26', sentiment: 'support', comment: 'Affordable housing is desperately needed. This development addresses a critical community need.' }
+                    ]
+                },
+                {
+                    id: 'APP-2024-002',
+                    reference: 'P/2024/0287',
+                    title: 'New Supermarket Development',
+                    description: 'Construction of a new 25,000 sq ft supermarket with associated parking for 120 vehicles, delivery access, and landscaping. The proposal includes pedestrian access improvements and new traffic signals at the junction.',
+                    applicant: 'Metro Retail Group',
+                    status: 'pending',
+                    submittedDate: '2024-02-05',
+                    type: 'Retail',
+                    location: { address: '47 Market Road', postcode: 'E1 6AN' },
+                    feedback: [
+                        { author: 'Patricia Moore', date: '2024-02-10', sentiment: 'oppose', comment: 'A supermarket of this size will destroy local businesses. Completely inappropriate for the area.' },
+                        { author: 'George Thompson', date: '2024-02-11', sentiment: 'support', comment: 'We need better shopping facilities in this area. This will save residents having to travel far.' },
+                        { author: 'Mary Clark', date: '2024-02-12', sentiment: 'oppose', comment: 'Traffic studies are inadequate. The junction cannot handle this additional volume.' },
+                        { author: 'Christopher Lee', date: '2024-02-13', sentiment: 'neutral', comment: 'Good to have more choice but concerned about delivery truck schedules and noise.' },
+                        { author: 'Susan Walker', date: '2024-02-14', sentiment: 'support', comment: 'Will create jobs for local people and provide much-needed convenience.' },
+                        { author: 'Daniel Rodriguez', date: '2024-02-15', sentiment: 'oppose', comment: 'Light pollution from 24-hour operation will affect nearby residents significantly.' },
+                        { author: 'Karen Young', date: '2024-02-16', sentiment: 'support', comment: 'Excellent location with good public transport links. Very sensible development.' },
+                        { author: 'Paul King', date: '2024-02-17', sentiment: 'oppose', comment: 'The architectural design is bland and does not respect the Victorian character of the street.' },
+                        { author: 'Linda Wright', date: '2024-02-18', sentiment: 'neutral', comment: 'Support the concept but would like to see better pedestrian access and cycle parking.' },
+                        { author: 'Mark Lopez', date: '2024-02-19', sentiment: 'support', comment: 'This is exactly what the area needs. Modern facilities at competitive prices.' },
+                        { author: 'Barbara Hill', date: '2024-02-20', sentiment: 'oppose', comment: 'Concerned about anti-social behavior. Need better security measures outlined.' },
+                        { author: 'Steven Scott', date: '2024-02-21', sentiment: 'support', comment: 'The economic benefits to the area will be substantial. Strong support.' },
+                        { author: 'Margaret Adams', date: '2024-02-22', sentiment: 'oppose', comment: 'Air quality impact has not been properly assessed. This is a major oversight.' },
+                        { author: 'Kevin Baker', date: '2024-02-23', sentiment: 'neutral', comment: 'Mixed feelings - convenient but concerned about environmental impact.' }
+                    ]
+                },
+                {
+                    id: 'APP-2024-003',
+                    reference: 'P/2024/0412',
+                    title: 'Historic Building Conversion to Apartments',
+                    description: 'Change of use and conversion of Grade II listed former warehouse building to create 12 residential apartments. The proposal includes restoration of original features, new roof terrace, and minimal external alterations to preserve heritage character.',
+                    applicant: 'Heritage Homes Partnership',
+                    status: 'approved',
+                    submittedDate: '2024-03-01',
+                    type: 'Change of Use',
+                    location: { address: '89 Warehouse Lane', postcode: 'SE1 9PP' },
+                    feedback: [
+                        { author: 'Helen Nelson', date: '2024-03-05', sentiment: 'support', comment: 'Converting this historic building is far better than leaving it to decay. Excellent proposal.' },
+                        { author: 'William Turner', date: '2024-03-06', sentiment: 'support', comment: 'Beautiful restoration work planned. Will enhance the entire conservation area.' },
+                        { author: 'Dorothy Phillips', date: '2024-03-07', sentiment: 'neutral', comment: 'Good to see the building saved but apartments seem quite small for families.' },
+                        { author: 'Richard Campbell', date: '2024-03-08', sentiment: 'support', comment: 'Sensitive conversion that preserves heritage features. Very well thought out.' },
+                        { author: 'Betty Parker', date: '2024-03-09', sentiment: 'support', comment: 'As a local historian, I strongly support this sympathetic restoration.' },
+                        { author: 'Joseph Evans', date: '2024-03-10', sentiment: 'neutral', comment: 'Generally positive but concerned about adequate sound insulation between units.' },
+                        { author: 'Sandra Edwards', date: '2024-03-11', sentiment: 'support', comment: 'The plans respect the original architecture beautifully. Very impressed.' },
+                        { author: 'Charles Collins', date: '2024-03-12', sentiment: 'support', comment: 'Glad to see this landmark building will be preserved for future generations.' },
+                        { author: 'Nancy Stewart', date: '2024-03-13', sentiment: 'oppose', comment: 'Parking provision is completely inadequate for 12 apartments.' },
+                        { author: 'Edward Morris', date: '2024-03-14', sentiment: 'support', comment: 'Outstanding design that balances old and new perfectly.' },
+                        { author: 'Carol Rogers', date: '2024-03-15', sentiment: 'support', comment: 'This type of sensitive development is exactly what we need more of.' }
+                    ]
+                },
+                {
+                    id: 'APP-2024-004',
+                    reference: 'P/2024/0523',
+                    title: 'Residential Estate - 85 Homes',
+                    description: 'Outline application for residential development of 85 homes comprising detached, semi-detached, and terraced properties. The development includes new access road, public open space, children\'s play area, and sustainable drainage systems.',
+                    applicant: 'Cornerstone Housing Ltd',
+                    status: 'under_review',
+                    submittedDate: '2024-04-15',
+                    type: 'Residential',
+                    location: { address: 'Land at Meadow Fields', postcode: 'SW7 2AZ' },
+                    feedback: [
+                        { author: 'Andrew Reed', date: '2024-04-20', sentiment: 'oppose', comment: 'Green belt land should never be developed. This sets a dangerous precedent.' },
+                        { author: 'Michelle Cook', date: '2024-04-21', sentiment: 'oppose', comment: 'We will lose valuable recreational space and wildlife habitat. Completely unacceptable.' },
+                        { author: 'Brian Morgan', date: '2024-04-22', sentiment: 'support', comment: 'We have a housing crisis. This brownfield site should be utilized effectively.' },
+                        { author: 'Deborah Bell', date: '2024-04-23', sentiment: 'oppose', comment: 'Infrastructure cannot support 85 new homes. Schools and doctors already oversubscribed.' },
+                        { author: 'Jason Murphy', date: '2024-04-24', sentiment: 'neutral', comment: 'Understand need for housing but density seems too high for this location.' },
+                        { author: 'Donna Bailey', date: '2024-04-25', sentiment: 'oppose', comment: 'Drainage issues already severe in this area. This will make flooding worse.' },
+                        { author: 'Timothy Rivera', date: '2024-04-26', sentiment: 'support', comment: 'Well-designed development with good mix of housing types. Needed homes for young families.' },
+                        { author: 'Cynthia Cooper', date: '2024-04-27', sentiment: 'oppose', comment: 'The single access road is inadequate. Emergency vehicle access will be compromised.' },
+                        { author: 'Gary Richardson', date: '2024-04-28', sentiment: 'neutral', comment: 'Some good aspects but need better integration with existing neighborhood.' },
+                        { author: 'Shirley Cox', date: '2024-04-29', sentiment: 'oppose', comment: 'Ancient hedgerows will be destroyed. Ecological survey is insufficient.' },
+                        { author: 'Larry Howard', date: '2024-04-30', sentiment: 'support', comment: 'Good to see energy-efficient homes planned. Sustainability credentials are strong.' },
+                        { author: 'Angela Ward', date: '2024-05-01', sentiment: 'oppose', comment: 'Property values will be negatively impacted. This is not the right location.' },
+                        { author: 'Frank Torres', date: '2024-05-02', sentiment: 'neutral', comment: 'Reserved judgment until see updated transport assessment.' },
+                        { author: 'Ruth Peterson', date: '2024-05-03', sentiment: 'oppose', comment: 'Developer has poor track record. Quality of construction is questionable.' },
+                        { author: 'Gregory Gray', date: '2024-05-04', sentiment: 'support', comment: 'This development will contribute significantly to local housing targets. Fully supported.' }
+                    ]
+                },
+                {
+                    id: 'APP-2024-005',
+                    reference: 'P/2024/0634',
+                    title: 'Solar Farm Development',
+                    description: 'Installation of ground-mounted solar photovoltaic arrays across 50 acres of agricultural land, with capacity to generate approximately 15MW. The proposal includes associated infrastructure, access tracks, security fencing, and landscaping mitigation.',
+                    applicant: 'Green Energy Solutions plc',
+                    status: 'pending',
+                    submittedDate: '2024-05-10',
+                    type: 'Renewable Energy',
+                    location: { address: 'Sunnydale Farm, Green Lane', postcode: 'TW9 1QD' },
+                    feedback: [
+                        { author: 'Victoria Ramirez', date: '2024-05-15', sentiment: 'support', comment: 'Solar farm is an excellent use of agricultural land. Clean energy is our future.' },
+                        { author: 'Henry James', date: '2024-05-16', sentiment: 'oppose', comment: 'Visual impact on this beautiful countryside is unacceptable. Tourism will suffer.' },
+                        { author: 'Gloria Watson', date: '2024-05-17', sentiment: 'support', comment: 'We need renewable energy. This project will power thousands of homes sustainably.' },
+                        { author: 'Albert Brooks', date: '2024-05-18', sentiment: 'neutral', comment: 'Support renewable energy but concerned about impact on local wildlife.' },
+                        { author: 'Theresa Kelly', date: '2024-05-19', sentiment: 'support', comment: 'Climate change demands action. This solar farm is a positive step forward.' },
+                        { author: 'Jerry Sanders', date: '2024-05-20', sentiment: 'oppose', comment: 'Glare from panels will be a hazard to drivers on the adjacent road.' },
+                        { author: 'Kathleen Price', date: '2024-05-21', sentiment: 'support', comment: 'Local farmers are struggling. This provides them with stable long-term income.' },
+                        { author: 'Willie Bennett', date: '2024-05-22', sentiment: 'neutral', comment: 'Like the green energy aspect but need more detail on decommissioning plans.' },
+                        { author: 'Janice Wood', date: '2024-05-23', sentiment: 'oppose', comment: 'This productive farmland should be used for food production, not solar panels.' },
+                        { author: 'Russell Barnes', date: '2024-05-24', sentiment: 'support', comment: 'Biodiversity enhancement plans are excellent. Solar farms can benefit wildlife.' },
+                        { author: 'Mildred Ross', date: '2024-05-25', sentiment: 'oppose', comment: 'Our village will be surrounded by industrial development. Character will be lost.' },
+                        { author: 'Eugene Henderson', date: '2024-05-26', sentiment: 'support', comment: 'Community benefit fund is generous and will support local projects significantly.' },
+                        { author: 'Norma Coleman', date: '2024-05-27', sentiment: 'neutral', comment: 'Appreciate renewable energy goals but location could be better chosen.' }
+                    ]
+                }
+            ]
+        };
+
+        let selectedAppId = mockData.applications[0].id;
+        let currentFilter = 'all';
+        let charts = {};
+
+        function getSentimentSummary(feedback) {
+            return {
+                support: feedback.filter(f => f.sentiment === 'support').length,
+                oppose: feedback.filter(f => f.sentiment === 'oppose').length,
+                neutral: feedback.filter(f => f.sentiment === 'neutral').length,
+                total: feedback.length
+            };
+        }
+
+        function renderApplicationCard(app) {
+            const sentiment = getSentimentSummary(app.feedback);
+            const supportPercent = sentiment.total > 0 ? Math.round((sentiment.support / sentiment.total) * 100) : 0;
+            const isSelected = app.id === selectedAppId;
+
+            return `
+                <div class="app-card ${isSelected ? 'selected' : ''}" data-id="${app.id}">
+                    <div class="app-card-header">
+                        <div>
+                            <div style="font-size: 0.8rem; color: #6b7280; font-weight: 600; margin-bottom: 0.3rem;">${app.reference}</div>
+                            <h3>${app.title}</h3>
+                        </div>
+                        <span class="status-badge status-${app.status}">${app.status.replace('_', ' ')}</span>
+                    </div>
+                    <p>${app.description}</p>
+                    <div class="app-card-info">📍 ${app.location.address}, ${app.location.postcode}</div>
+                    <div class="app-card-info">👤 ${app.applicant}</div>
+                    <div class="app-card-info">📅 ${new Date(app.submittedDate).toLocaleDateString()}</div>
+                    <div class="app-card-info">📄 ${app.type}</div>
+                    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.5rem;">
+                            <span style="font-weight: 600;">Public Feedback:</span>
+                            <span style="font-weight: 700;">${sentiment.total} comments</span>
+                        </div>
+                        <div class="sentiment-bar">
+                            <div class="sentiment-bar-fill" style="width: ${supportPercent}%"></div>
+                        </div>
+                        <div style="text-align: right; font-size: 0.8rem; font-weight: 600; color: #6b7280; margin-top: 0.3rem;">
+                            ${supportPercent}% support
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderApplicationDetails(app) {
+            const sentiment = getSentimentSummary(app.feedback);
+            const supportPercent = sentiment.total > 0 ? ((sentiment.support / sentiment.total) * 100).toFixed(1) : 0;
+            const opposePercent = sentiment.total > 0 ? ((sentiment.oppose / sentiment.total) * 100).toFixed(1) : 0;
+            const neutralPercent = sentiment.total > 0 ? ((sentiment.neutral / sentiment.total) * 100).toFixed(1) : 0;
+
+            const statusLabels = {
+                pending: 'Pending Review',
+                under_review: 'Under Review',
+                approved: 'Approved',
+                rejected: 'Rejected'
+            };
+
+            return `
+                <div class="details-header">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <h2>${app.title}</h2>
+                            <p style="color: #6b7280; margin-top: 0.5rem;">Reference: ${app.reference}</p>
+                        </div>
+                        <span class="status-badge status-${app.status}" style="font-size: 0.9rem; padding: 0.6rem 1.2rem;">
+                            ${statusLabels[app.status]}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="details-section">
+                    <h3>Description</h3>
+                    <p style="color: #374151; line-height: 1.6;">${app.description}</p>
+                </div>
+
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Applicant</div>
+                        <div class="detail-value">${app.applicant}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Type</div>
+                        <div class="detail-value">${app.type}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Submitted</div>
+                        <div class="detail-value">${new Date(app.submittedDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Location</div>
+                        <div class="detail-value">${app.location.address}, ${app.location.postcode}</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Sentiment Analysis</h3>
+                    <div class="sentiment-stats">
+                        <div class="stat-card support">
+                            <div class="stat-number">${sentiment.support}</div>
+                            <div class="stat-label">Support</div>
+                            <div style="font-size: 0.8rem; margin-top: 0.3rem;">${supportPercent}%</div>
+                        </div>
+                        <div class="stat-card oppose">
+                            <div class="stat-number">${sentiment.oppose}</div>
+                            <div class="stat-label">Oppose</div>
+                            <div style="font-size: 0.8rem; margin-top: 0.3rem;">${opposePercent}%</div>
+                        </div>
+                        <div class="stat-card neutral">
+                            <div class="stat-number">${sentiment.neutral}</div>
+                            <div class="stat-label">Neutral</div>
+                            <div style="font-size: 0.8rem; margin-top: 0.3rem;">${neutralPercent}%</div>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="sentimentChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="map-view">
+                    <h3 style="margin-bottom: 1rem;">Location</h3>
+                    <div class="map-placeholder">
+                        📍 ${app.location.address}, ${app.location.postcode}
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Address</div>
+                        <div class="detail-value">${app.location.address}</div>
+                    </div>
+                    <div class="detail-item" style="margin-top: 0.5rem;">
+                        <div class="detail-label">Postcode</div>
+                        <div class="detail-value">${app.location.postcode}</div>
+                    </div>
+                </div>
+
+                <div class="details-section">
+                    <h3>Public Feedback (${sentiment.total} comments)</h3>
+                    <div class="feedback-list">
+                        ${app.feedback.map(fb => `
+                            <div class="feedback-item ${fb.sentiment}">
+                                <div class="feedback-header">
+                                    <div>
+                                        <span class="feedback-author">${fb.author}</span>
+                                        <span class="feedback-sentiment ${fb.sentiment}">${fb.sentiment.toUpperCase()}</span>
+                                    </div>
+                                    <span class="feedback-date">${new Date(fb.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                                </div>
+                                <div class="feedback-comment">${fb.comment}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderChart(app) {
+            const sentiment = getSentimentSummary(app.feedback);
+
+            // Destroy existing chart if it exists
+            if (charts.sentiment) {
+                charts.sentiment.destroy();
+            }
+
+            const ctx = document.getElementById('sentimentChart');
+            if (ctx) {
+                charts.sentiment = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Support', 'Oppose', 'Neutral'],
+                        datasets: [{
+                            data: [sentiment.support, sentiment.oppose, sentiment.neutral],
+                            backgroundColor: ['#10b981', '#ef4444', '#6b7280'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    font: {
+                                        size: 14,
+                                        weight: '600'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function render() {
+            const filteredApps = currentFilter === 'all'
+                ? mockData.applications
+                : mockData.applications.filter(app => app.status === currentFilter);
+
+            const appList = document.getElementById('appList');
+            appList.innerHTML = filteredApps.map(app => renderApplicationCard(app)).join('');
+
+            const selectedApp = mockData.applications.find(app => app.id === selectedAppId);
+            if (selectedApp) {
+                const detailsPanel = document.getElementById('detailsPanel');
+                detailsPanel.innerHTML = renderApplicationDetails(selectedApp);
+
+                // Render chart after DOM update
+                setTimeout(() => renderChart(selectedApp), 0);
+            }
+
+            // Add click handlers
+            document.querySelectorAll('.app-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    selectedAppId = card.dataset.id;
+                    render();
+                });
+            });
+        }
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                render();
+            });
+        });
+
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
